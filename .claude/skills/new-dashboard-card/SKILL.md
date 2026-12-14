@@ -128,3 +128,6 @@ where status = 'In use';
 - Don't add a SQL view or function for a metric unless the data no longer fits in
   one fetch. If you do, it needs `security_invoker = true`, GRANTs and a migration.
 - Don't hard-code department names. They come from the database.
+- Don't start a metric function's name with `use` (for example `useCasesByTool`). React
+  treats it as a hook, and the linter fails when it's called inside `useMemo`. Use
+  `countBy…`, `hoursBy…` or `total…`.

@@ -4,7 +4,7 @@ import Spinner from '../components/Spinner.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { ErrorMessage, secondaryButtonClass } from '../components/ui.jsx'
 import { fetchAllUseCases, fetchDepartments } from '../lib/api.js'
-import { countByStatus, hoursByDepartment, totalHoursInUse } from '../lib/dashboard.js'
+import { countByStatus, hoursByDepartment, totalHoursInUse, countByTool } from '../lib/dashboard.js'
 import { formatHours, formatNumber } from '../lib/format.js'
 
 // Manager only. Loads all use cases and departments once; every card is a
@@ -28,6 +28,7 @@ export default function Dashboard() {
   const perStatus = useMemo(() => countByStatus(items), [items])
   const statusTotal = perStatus.reduce((sum, s) => sum + s.value, 0)
   const perDepartment = useMemo(() => hoursByDepartment(items, departments), [items, departments])
+  const perTool = useMemo(() => countByTool(items), [items])
 
   function refresh() {
     setLoad((prev) => ({ ...prev, status: 'loading' }))
@@ -88,6 +89,15 @@ export default function Dashboard() {
             subtitle="Only use cases with status In use, by the department on the use case. Adds up to the total."
           >
             <BarList items={perDepartment} format={formatHours} emptyText="No departments found." />
+          </DashboardCard>
+          <DashboardCard
+            title="Most used AI tools"
+            subtitle="Number of use cases per tool, counting every status. Most used first."
+          >
+            <BarList
+              items={perTool}
+              format={(n) => `${n.toLocaleString('en-US')} use case${n === 1 ? '' : 's'}`}
+            />
           </DashboardCard>
           {/* Cards are added here with the new-dashboard-card skill. */}
         </div>

@@ -2,7 +2,7 @@
 // No React, no Supabase, so they run under `node --test`.
 // Add new metrics with the new-dashboard-card skill (.claude/skills).
 
-import { STATUSES } from '../constants.js'
+import { AI_TOOLS, STATUSES } from '../constants.js'
 
 // Postgres numeric can arrive as a string; invalid or missing values count as 0.
 export function hoursOf(row) {
@@ -60,4 +60,16 @@ export function hoursByDepartment(rows, departments) {
   items.sort(byValueDesc)
   if (unknown > 0) items.push({ key: UNKNOWN_DEPARTMENT_KEY, label: 'Unknown department', value: unknown })
   return items
+}
+
+// Most used AI tools: how many use cases name each tool, counting every
+// status (Idea, Testing, In use, Rejected). Every tool in AI_TOOLS appears
+// (0 when unused), most used first, ties by name A→Z. Unknown tool names are
+// not counted, so the counts add up to the number of use cases.
+export function countByTool(rows) {
+  const counts = Object.fromEntries(AI_TOOLS.map((t) => [t, 0]))
+  for (const row of rows ?? []) {
+    if (Object.hasOwn(counts, row.ai_tool)) counts[row.ai_tool] += 1
+  }
+  return AI_TOOLS.map((t) => ({ key: t, label: t, value: counts[t] })).sort(byValueDesc)
 }

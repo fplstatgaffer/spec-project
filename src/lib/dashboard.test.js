@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { byValueDesc, countByStatus, hoursByDepartment, hoursOf, totalHoursInUse } from './dashboard.js'
+import {
+  byValueDesc,
+  countByStatus,
+  hoursByDepartment,
+  hoursOf,
+  totalHoursInUse,
+  countByTool,
+} from './dashboard.js'
 
 // Build a use case row like fetchAllUseCases() returns. Override what a test needs.
 let nextId = 1
@@ -224,5 +231,70 @@ describe('hoursByDepartment', () => {
         { key: 'dept-sales', label: 'Sales', value: 0 },
       ])
     }
+  })
+})
+
+describe('countByTool', () => {
+  const asMap = (items) => Object.fromEntries(items.map((i) => [i.label, i.value]))
+
+  it('counts use cases per tool', () => {
+    const rows = [
+      uc({ ai_tool: 'ChatGPT' }),
+      uc({ ai_tool: 'ChatGPT' }),
+      uc({ ai_tool: 'ChatGPT' }),
+      uc({ ai_tool: 'Claude' }),
+      uc({ ai_tool: 'Claude' }),
+      uc({ ai_tool: 'Other' }),
+    ]
+    assert.deepEqual(asMap(countByTool(rows)), { ChatGPT: 3, Claude: 2, Other: 1, Copilot: 0, Gemini: 0 })
+  })
+
+  it('counts every status, including Rejected', () => {
+    const rows = ['Idea', 'Testing', 'In use', 'Rejected'].map((status) => uc({ ai_tool: 'Gemini', status }))
+    assert.equal(asMap(countByTool(rows)).Gemini, 4)
+  })
+
+  it('counts rows, not hours: 0, decimal and string hours each count once', () => {
+    const rows = [
+      uc({ ai_tool: 'Copilot', hours_saved_per_week: 0 }),
+      uc({ ai_tool: 'Copilot', hours_saved_per_week: 2.5 }),
+      uc({ ai_tool: 'Copilot', hours_saved_per_week: '10' }),
+    ]
+    assert.equal(asMap(countByTool(rows)).Copilot, 3)
+  })
+
+  it('sorts most used first, ties by name A to Z', () => {
+    const rows = [
+      uc({ ai_tool: 'Gemini' }),
+      uc({ ai_tool: 'Copilot' }),
+      uc({ ai_tool: 'Other' }),
+      uc({ ai_tool: 'Other' }),
+    ]
+    assert.deepEqual(
+      countByTool(rows).map((i) => i.label),
+      ['Other', 'Copilot', 'Gemini', 'ChatGPT', 'Claude'],
+    )
+  })
+
+  it('returns every tool at 0 on empty input, A to Z', () => {
+    for (const input of [[], undefined]) {
+      assert.deepEqual(countByTool(input), [
+        { key: 'ChatGPT', label: 'ChatGPT', value: 0 },
+        { key: 'Claude', label: 'Claude', value: 0 },
+        { key: 'Copilot', label: 'Copilot', value: 0 },
+        { key: 'Gemini', label: 'Gemini', value: 0 },
+        { key: 'Other', label: 'Other', value: 0 },
+      ])
+    }
+  })
+
+  it('ignores unknown tools, so counts add up to the known rows', () => {
+    const rows = [uc({ ai_tool: 'Claude' }), uc({ ai_tool: 'Bard' }), uc({ ai_tool: 'claude' })]
+    const items = countByTool(rows)
+    assert.equal(items.length, 5)
+    assert.equal(
+      items.reduce((s, i) => s + i.value, 0),
+      1,
+    )
   })
 })
