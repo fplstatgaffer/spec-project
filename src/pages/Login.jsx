@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import AuthShell, { ErrorMessage, buttonClass, inputClass } from '../components/AuthShell.jsx'
+import AuthShell from '../components/AuthShell.jsx'
+import { ErrorMessage, buttonClass, inputClass } from '../components/ui.jsx'
 import { DEMO_MANAGER } from '../constants.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -56,7 +57,7 @@ export default function Login() {
           />
         </label>
         <ErrorMessage>{error}</ErrorMessage>
-        <button type="submit" disabled={submitting} className={buttonClass}>
+        <button type="submit" disabled={submitting} className={`w-full ${buttonClass}`}>
           {submitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>

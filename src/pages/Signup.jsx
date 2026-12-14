@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import AuthShell, { ErrorMessage, buttonClass, inputClass } from '../components/AuthShell.jsx'
+import AuthShell from '../components/AuthShell.jsx'
+import { ErrorMessage, buttonClass, inputClass } from '../components/ui.jsx'
 import { supabase } from '../lib/supabase.js'
 
 export default function Signup() {
@@ -110,7 +111,7 @@ export default function Signup() {
         </label>
         <ErrorMessage>{error}</ErrorMessage>
         {info && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{info}</p>}
-        <button type="submit" disabled={submitting} className={buttonClass}>
+        <button type="submit" disabled={submitting} className={`w-full ${buttonClass}`}>
           {submitting ? 'Creating account…' : 'Sign up'}
         </button>
       </form>
