@@ -41,8 +41,9 @@ src/
   constants.js                         AI_TOOLS, STATUSES, GITHUB_URL, DEMO_MANAGER
 supabase/
   migrations/                          SQL for schema, triggers, RLS policies (numbered, in order)
-  seed.sql                             sample use cases (departments are seeded in migration 0004)
+  seed.sql                             12 sample use cases, fixed ids 5eed0000-… (departments are seeded in migration 0004)
   tests/rls_checks.sql                 security checks; paste into the SQL editor, every row must pass
+scripts/create-sample-users.mjs        signs up the 5 sample employees seed.sql needs (anon key, safe to rerun)
 .env.example                           variable names only, no values
 ```
 
@@ -119,6 +120,6 @@ VITE_SUPABASE_ANON_KEY=
 - Netlify Visitor access is set to no protection, or the grader gets a 401
 - In Supabase Auth, Site URL = the Netlify URL, and email confirmation is OFF
 - The login page shows the demo manager email and password
-- At least 10 sample use cases across at least 3 departments
+- At least 10 sample use cases across at least 3 departments: `node scripts/create-sample-users.mjs`, then run `supabase/seed.sql` in the SQL Editor
 - The footer links to the GitHub repository
 - The Supabase project is active (free projects pause after about a week of inactivity)
