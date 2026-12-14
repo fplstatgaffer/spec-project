@@ -1,0 +1,10 @@
+# Vite + React single-page app, installed with npm (package-lock.json).
+[build]
+  # Install the locked dependencies first so the build never depends on a
+  # pre-existing node_modules (vite is a devDependency).
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  # react-router 8 requires Node >= 22.22; pin a version that satisfies it.
+  NODE_VERSION = "24"

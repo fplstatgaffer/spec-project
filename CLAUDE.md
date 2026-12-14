@@ -61,6 +61,7 @@ Put enum-like values in CHECK constraints in the database too. In the frontend, 
 Security lives in the database, not the frontend. Hiding a button is not security.
 
 - RLS is enabled on **every** table.
+- Table privileges are granted explicitly (see `0005_grants.sql`). This Supabase project does not grant them on new tables automatically. Any new table needs its own GRANTs for `anon` / `authenticated` as well as RLS policies, or the API returns "permission denied for table".
 - Employees: SELECT, INSERT, UPDATE and DELETE only rows where `user_id = auth.uid()`.
 - Employees cannot change `status` or `manager_comment`, even on their own rows. RLS works per row, so enforce this with a `BEFORE INSERT OR UPDATE` trigger. On insert it forces `status = 'Idea'` and `manager_comment = null` for non-managers. On update it rejects changes to those columns by non-managers.
 - Managers: SELECT all use cases, and UPDATE (status and comment) on any row.
