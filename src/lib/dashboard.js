@@ -39,3 +39,25 @@ export function countByStatus(rows) {
   }
   return STATUSES.map((s) => ({ key: s, label: s, value: counts[s] }))
 }
+
+export const UNKNOWN_DEPARTMENT_KEY = 'unknown'
+
+// Hours saved per week by department: sum of hours_saved_per_week over use
+// cases with status 'In use', grouped by the use case's own department_id.
+// Every department in `departments` appears (0 when it has none), largest
+// first, ties by name A→Z. Hours on a department not in the list go to an
+// "Unknown department" row (only when > 0), so the rows always add up to
+// totalHoursInUse().
+export function hoursByDepartment(rows, departments) {
+  const hours = new Map((departments ?? []).map((d) => [d.id, 0]))
+  let unknown = 0
+  for (const row of rows ?? []) {
+    if (row.status !== 'In use') continue
+    if (hours.has(row.department_id)) hours.set(row.department_id, hours.get(row.department_id) + hoursOf(row))
+    else unknown += hoursOf(row)
+  }
+  const items = (departments ?? []).map((d) => ({ key: d.id, label: d.name, value: hours.get(d.id) }))
+  items.sort(byValueDesc)
+  if (unknown > 0) items.push({ key: UNKNOWN_DEPARTMENT_KEY, label: 'Unknown department', value: unknown })
+  return items
+}

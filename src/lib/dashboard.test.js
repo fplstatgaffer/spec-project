@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { byValueDesc, countByStatus, hoursOf, totalHoursInUse } from './dashboard.js'
+import { byValueDesc, countByStatus, hoursByDepartment, hoursOf, totalHoursInUse } from './dashboard.js'
 
 // Build a use case row like fetchAllUseCases() returns. Override what a test needs.
 let nextId = 1
@@ -123,5 +123,106 @@ describe('countByStatus', () => {
       result.reduce((sum, i) => sum + i.value, 0),
       1,
     )
+  })
+})
+
+describe('hoursByDepartment', () => {
+  const departments = [
+    { id: 'dept-finance', name: 'Finance' },
+    { id: 'dept-hr', name: 'HR' },
+    { id: 'dept-it', name: 'IT' },
+    { id: 'dept-marketing', name: 'Marketing' },
+    { id: 'dept-sales', name: 'Sales' },
+  ]
+  const asMap = (items) => Object.fromEntries(items.map((i) => [i.label, i.value]))
+
+  it('sums In use hours per department', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-sales', hours_saved_per_week: 3 }),
+      uc({ status: 'In use', department_id: 'dept-sales', hours_saved_per_week: 2 }),
+      uc({ status: 'In use', department_id: 'dept-it', hours_saved_per_week: 4 }),
+      uc({ status: 'In use', department_id: 'dept-hr', hours_saved_per_week: 1 }),
+    ]
+    assert.deepEqual(asMap(hoursByDepartment(rows, departments)), {
+      Sales: 5,
+      IT: 4,
+      HR: 1,
+      Finance: 0,
+      Marketing: 0,
+    })
+  })
+
+  it('counts only In use rows', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-hr', hours_saved_per_week: 2 }),
+      uc({ status: 'Idea', department_id: 'dept-hr', hours_saved_per_week: 10 }),
+      uc({ status: 'Testing', department_id: 'dept-it', hours_saved_per_week: 10 }),
+      uc({ status: 'Rejected', department_id: 'dept-sales', hours_saved_per_week: 10 }),
+    ]
+    const map = asMap(hoursByDepartment(rows, departments))
+    assert.equal(map.HR, 2)
+    assert.equal(map.IT, 0)
+    assert.equal(map.Sales, 0)
+  })
+
+  it('handles decimals, 0 hours and numeric strings', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-finance', hours_saved_per_week: '2.5' }),
+      uc({ status: 'In use', department_id: 'dept-finance', hours_saved_per_week: 0.25 }),
+      uc({ status: 'In use', department_id: 'dept-finance', hours_saved_per_week: 0 }),
+    ]
+    assert.equal(asMap(hoursByDepartment(rows, departments)).Finance, 2.75)
+  })
+
+  it('adds up to totalHoursInUse', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-sales', hours_saved_per_week: 3.5 }),
+      uc({ status: 'In use', department_id: 'dept-it', hours_saved_per_week: '1.5' }),
+      uc({ status: 'In use', department_id: 'dept-gone', hours_saved_per_week: 2 }),
+      uc({ status: 'Idea', department_id: 'dept-hr', hours_saved_per_week: 9 }),
+    ]
+    const sum = hoursByDepartment(rows, departments).reduce((s, i) => s + i.value, 0)
+    assert.equal(sum, totalHoursInUse(rows).hours)
+  })
+
+  it('puts hours on an unlisted department in an Unknown row, last', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-gone', hours_saved_per_week: 9 }),
+      uc({ status: 'In use', department_id: 'dept-hr', hours_saved_per_week: 1 }),
+    ]
+    const items = hoursByDepartment(rows, departments)
+    assert.equal(items.at(-1).label, 'Unknown department')
+    assert.equal(items.at(-1).value, 9)
+    assert.equal(items.length, 6)
+  })
+
+  it('has no Unknown row when every department is known', () => {
+    const items = hoursByDepartment([uc({ status: 'In use', department_id: 'dept-hr' })], departments)
+    assert.equal(items.length, 5)
+    assert.ok(items.every((i) => i.label !== 'Unknown department'))
+  })
+
+  it('sorts largest first, ties by name A to Z', () => {
+    const rows = [
+      uc({ status: 'In use', department_id: 'dept-sales', hours_saved_per_week: 2 }),
+      uc({ status: 'In use', department_id: 'dept-hr', hours_saved_per_week: 2 }),
+      uc({ status: 'In use', department_id: 'dept-it', hours_saved_per_week: 5 }),
+    ]
+    assert.deepEqual(
+      hoursByDepartment(rows, departments).map((i) => i.label),
+      ['IT', 'HR', 'Sales', 'Finance', 'Marketing'],
+    )
+  })
+
+  it('returns every department at 0 on empty input', () => {
+    for (const input of [[], undefined]) {
+      assert.deepEqual(hoursByDepartment(input, departments), [
+        { key: 'dept-finance', label: 'Finance', value: 0 },
+        { key: 'dept-hr', label: 'HR', value: 0 },
+        { key: 'dept-it', label: 'IT', value: 0 },
+        { key: 'dept-marketing', label: 'Marketing', value: 0 },
+        { key: 'dept-sales', label: 'Sales', value: 0 },
+      ])
+    }
   })
 })

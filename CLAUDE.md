@@ -105,7 +105,7 @@ VITE_SUPABASE_ANON_KEY=
 - Never send `status`, `manager_comment` or `user_id` from employee forms. The database sets and guards them.
 - Writes that RLS can silently skip (update, delete) use `.select()` and treat 0 rows as an error.
 - Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`, and for managers only (`<ProtectedRoute managerOnly />`) `/review` and `/dashboard`.
-- Dashboard cards: always use the `new-dashboard-card` skill (`.claude/skills/new-dashboard-card/SKILL.md`). Metrics are pure functions with tests, computed from one fetch, with no chart library and no pie charts. Total hours and hours by department count only `In use`; tools count all statuses.
+- Dashboard cards: always use the `new-dashboard-card` skill (`.claude/skills/new-dashboard-card/SKILL.md`). Metrics are pure functions with tests, computed from one fetch, with no chart library and no pie charts. Total hours and hours by department count only `In use`; tools count all statuses. "By department" means `use_cases.department_id` (the department chosen on the use case), not the author's profile department.
 - Manager review saves only `status` and `manager_comment` (`reviewUseCase` in `api.js`). Review filters live in the URL query (`?status=&department=`).
 - Use plain functional React components and hooks. Don't add state libraries unless asked.
 - Style with Tailwind utility classes only. Keep the UI simple and clean.

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DashboardCard, HeroStat, StatTile } from '../components/dashboard.jsx'
+import { BarList, DashboardCard, HeroStat, StatTile } from '../components/dashboard.jsx'
 import Spinner from '../components/Spinner.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { ErrorMessage, secondaryButtonClass } from '../components/ui.jsx'
 import { fetchAllUseCases, fetchDepartments } from '../lib/api.js'
-import { countByStatus, totalHoursInUse } from '../lib/dashboard.js'
-import { formatNumber } from '../lib/format.js'
+import { countByStatus, hoursByDepartment, totalHoursInUse } from '../lib/dashboard.js'
+import { formatHours, formatNumber } from '../lib/format.js'
 
 // Manager only. Loads all use cases and departments once; every card is a
 // pure metric from src/lib/dashboard.js (see the new-dashboard-card skill).
@@ -23,10 +23,11 @@ export default function Dashboard() {
     }
   }, [reloadKey])
 
-  const { items } = load
+  const { items, departments } = load
   const total = useMemo(() => totalHoursInUse(items), [items])
   const perStatus = useMemo(() => countByStatus(items), [items])
   const statusTotal = perStatus.reduce((sum, s) => sum + s.value, 0)
+  const perDepartment = useMemo(() => hoursByDepartment(items, departments), [items, departments])
 
   function refresh() {
     setLoad((prev) => ({ ...prev, status: 'loading' }))
@@ -81,6 +82,12 @@ export default function Dashboard() {
                 />
               ))}
             </div>
+          </DashboardCard>
+          <DashboardCard
+            title="Hours saved per week by department"
+            subtitle="Only use cases with status In use, by the department on the use case. Adds up to the total."
+          >
+            <BarList items={perDepartment} format={formatHours} emptyText="No departments found." />
           </DashboardCard>
           {/* Cards are added here with the new-dashboard-card skill. */}
         </div>
