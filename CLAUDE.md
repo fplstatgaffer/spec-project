@@ -17,6 +17,7 @@ npm run dev        # start the dev server at http://localhost:5173
 npm run build      # production build into dist/
 npm run preview    # serve the production build locally
 npm run lint       # lint
+npm test           # dashboard metric tests (node --test, src/**/*.test.js)
 ```
 
 Run `npm run build` before opening a pull request. `main` must always be deployable.
@@ -31,6 +32,8 @@ src/
   lib/supabase.js                      the one Supabase client
   lib/api.js                           every database query (use cases, departments)
   lib/format.js                        formatHours, formatDate
+  lib/dashboard.js (+ .test.js)        pure dashboard metrics and their tests
+  components/dashboard.jsx             DashboardCard, HeroStat, StatTile, BarList
   context/AuthContext.jsx              session, profile and role (useAuth)
   components/ui.jsx                    shared Tailwind classes, ErrorMessage, SuccessMessage
   components/                          Layout, Footer, ProtectedRoute, StatusBadge, Spinner, AuthShell
@@ -101,7 +104,8 @@ VITE_SUPABASE_ANON_KEY=
 - Put database queries in `src/lib/api.js`, not in components. Functions throw on error, and the page shows the message.
 - Never send `status`, `manager_comment` or `user_id` from employee forms. The database sets and guards them.
 - Writes that RLS can silently skip (update, delete) use `.select()` and treat 0 rows as an error.
-- Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`, and for managers only (`<ProtectedRoute managerOnly />`) `/review`.
+- Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`, and for managers only (`<ProtectedRoute managerOnly />`) `/review` and `/dashboard`.
+- Dashboard cards: always use the `new-dashboard-card` skill (`.claude/skills/new-dashboard-card/SKILL.md`). Metrics are pure functions with tests, computed from one fetch, with no chart library and no pie charts. Total hours and hours by department count only `In use`; tools count all statuses.
 - Manager review saves only `status` and `manager_comment` (`reviewUseCase` in `api.js`). Review filters live in the URL query (`?status=&department=`).
 - Use plain functional React components and hooks. Don't add state libraries unless asked.
 - Style with Tailwind utility classes only. Keep the UI simple and clean.
