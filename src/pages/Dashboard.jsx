@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DashboardCard, HeroStat } from '../components/dashboard.jsx'
+import { DashboardCard, HeroStat, StatTile } from '../components/dashboard.jsx'
 import Spinner from '../components/Spinner.jsx'
+import StatusBadge from '../components/StatusBadge.jsx'
 import { ErrorMessage, secondaryButtonClass } from '../components/ui.jsx'
 import { fetchAllUseCases, fetchDepartments } from '../lib/api.js'
-import { totalHoursInUse } from '../lib/dashboard.js'
+import { countByStatus, totalHoursInUse } from '../lib/dashboard.js'
 import { formatNumber } from '../lib/format.js'
 
 // Manager only. Loads all use cases and departments once; every card is a
@@ -24,6 +25,8 @@ export default function Dashboard() {
 
   const { items } = load
   const total = useMemo(() => totalHoursInUse(items), [items])
+  const perStatus = useMemo(() => countByStatus(items), [items])
+  const statusTotal = perStatus.reduce((sum, s) => sum + s.value, 0)
 
   function refresh() {
     setLoad((prev) => ({ ...prev, status: 'loading' }))
@@ -62,6 +65,22 @@ export default function Dashboard() {
                   : `From ${total.useCases.toLocaleString('en-US')} use case${total.useCases === 1 ? '' : 's'} in use.`
               }
             />
+          </DashboardCard>
+          <DashboardCard
+            title="Use cases per status"
+            subtitle={`Number of use cases in each status, all departments. ${statusTotal.toLocaleString('en-US')} in total.`}
+            className="lg:col-span-2"
+          >
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {perStatus.map((s) => (
+                <StatTile
+                  key={s.key}
+                  label={<StatusBadge status={s.label} />}
+                  value={s.value.toLocaleString('en-US')}
+                  note={statusTotal > 0 ? `${Math.round((s.value / statusTotal) * 100)}% of all` : undefined}
+                />
+              ))}
+            </div>
           </DashboardCard>
           {/* Cards are added here with the new-dashboard-card skill. */}
         </div>

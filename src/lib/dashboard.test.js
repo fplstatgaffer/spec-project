@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { byValueDesc, hoursOf, totalHoursInUse } from './dashboard.js'
+import { byValueDesc, countByStatus, hoursOf, totalHoursInUse } from './dashboard.js'
 
 // Build a use case row like fetchAllUseCases() returns. Override what a test needs.
 let nextId = 1
@@ -72,5 +72,56 @@ describe('totalHoursInUse', () => {
 
   it('is case-sensitive on status, matching the database values', () => {
     assert.deepEqual(totalHoursInUse([uc({ status: 'in use', hours_saved_per_week: 5 })]), { hours: 0, useCases: 0 })
+  })
+})
+
+describe('countByStatus', () => {
+  const asMap = (items) => Object.fromEntries(items.map((i) => [i.key, i.value]))
+
+  it('counts use cases per status', () => {
+    const rows = [
+      uc({ status: 'Idea' }),
+      uc({ status: 'Idea' }),
+      uc({ status: 'Idea' }),
+      uc({ status: 'Testing' }),
+      uc({ status: 'In use' }),
+      uc({ status: 'In use' }),
+      uc({ status: 'Rejected' }),
+    ]
+    assert.deepEqual(asMap(countByStatus(rows)), { Idea: 3, Testing: 1, 'In use': 2, Rejected: 1 })
+  })
+
+  it('counts rows, not hours: 0, decimal and string hours each count once', () => {
+    const rows = [
+      uc({ status: 'In use', hours_saved_per_week: 0 }),
+      uc({ status: 'In use', hours_saved_per_week: 2.5 }),
+      uc({ status: 'In use', hours_saved_per_week: '7' }),
+    ]
+    assert.equal(asMap(countByStatus(rows))['In use'], 3)
+  })
+
+  it('always lists every status in workflow order, with 0 where there are none', () => {
+    const result = countByStatus([uc({ status: 'Rejected' })])
+    assert.deepEqual(
+      result.map((i) => i.key),
+      ['Idea', 'Testing', 'In use', 'Rejected'],
+    )
+    assert.deepEqual(asMap(result), { Idea: 0, Testing: 0, 'In use': 0, Rejected: 1 })
+  })
+
+  it('returns zeros for every status on empty input', () => {
+    for (const input of [[], undefined]) {
+      assert.deepEqual(asMap(countByStatus(input)), { Idea: 0, Testing: 0, 'In use': 0, Rejected: 0 })
+    }
+  })
+
+  it('ignores unknown statuses, so the counts still add up to the known rows', () => {
+    const rows = [uc({ status: 'Idea' }), uc({ status: 'in use' }), uc({ status: 'toString' })]
+    const result = countByStatus(rows)
+    assert.deepEqual(asMap(result), { Idea: 1, Testing: 0, 'In use': 0, Rejected: 0 })
+    assert.equal(
+      result.reduce((sum, i) => sum + i.value, 0),
+      1,
+    )
   })
 })
