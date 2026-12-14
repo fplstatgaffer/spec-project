@@ -25,13 +25,17 @@ Run `npm run build` before opening a pull request. `main` must always be deploya
 
 ```
 .claude/skills/<skill-name>/SKILL.md   custom Claude Code skills
+netlify.toml                           Netlify build: npm ci && npm run build, publish dist, Node 24
 public/_redirects                      SPA fallback for Netlify: "/*  /index.html  200"
 src/
   lib/supabase.js                      the one Supabase client
-  context/AuthContext.jsx              session, profile and role
-  components/                          shared UI (Layout, Footer, ProtectedRoute, ...)
+  lib/api.js                           every database query (use cases, departments)
+  lib/format.js                        formatHours, formatDate
+  context/AuthContext.jsx              session, profile and role (useAuth)
+  components/ui.jsx                    shared Tailwind classes, ErrorMessage, SuccessMessage
+  components/                          Layout, Footer, ProtectedRoute, StatusBadge, Spinner, AuthShell
   pages/                               Login, Signup, MyUseCases, UseCaseForm, Review, Dashboard
-  constants.js                         AI_TOOLS, STATUSES
+  constants.js                         AI_TOOLS, STATUSES, GITHUB_URL, DEMO_MANAGER
 supabase/
   migrations/                          SQL for schema, triggers, RLS policies (numbered, in order)
   seed.sql                             sample use cases (departments are seeded in migration 0004)
@@ -94,6 +98,10 @@ VITE_SUPABASE_ANON_KEY=
 - Every database change goes in a new numbered file in `supabase/migrations/`. Never edit a migration that has already been run, so the database can be rebuilt from the repo.
 - Don't use the `service_role` key, and don't propose workarounds that bypass RLS.
 - Keep one Supabase client (`src/lib/supabase.js`). Don't create clients inside components.
+- Put database queries in `src/lib/api.js`, not in components. Functions throw on error, and the page shows the message.
+- Never send `status`, `manager_comment` or `user_id` from employee forms. The database sets and guards them.
+- Writes that RLS can silently skip (update, delete) use `.select()` and treat 0 rows as an error.
+- Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`.
 - Use plain functional React components and hooks. Don't add state libraries unless asked.
 - Style with Tailwind utility classes only. Keep the UI simple and clean.
 - Show loading and error states for every Supabase call.
@@ -102,7 +110,8 @@ VITE_SUPABASE_ANON_KEY=
 ## Deployment checklist
 
 - `public/_redirects` exists with `/*  /index.html  200`
-- Netlify env vars are set, and the site is connected to the GitHub repo
+- Netlify env vars are set, and the site is connected to the GitHub repo (build settings in `netlify.toml`)
+- Netlify Visitor access is set to no protection, or the grader gets a 401
 - In Supabase Auth, Site URL = the Netlify URL, and email confirmation is OFF
 - The login page shows the demo manager email and password
 - At least 10 sample use cases across at least 3 departments

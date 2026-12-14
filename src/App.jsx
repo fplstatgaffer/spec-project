@@ -4,6 +4,7 @@ import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute.jsx'
 import Login from './pages/Login.jsx'
 import MyUseCases from './pages/MyUseCases.jsx'
 import Signup from './pages/Signup.jsx'
+import UseCaseForm from './pages/UseCaseForm.jsx'
 
 export default function App() {
   return (
@@ -16,6 +17,8 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<MyUseCases />} />
+          <Route path="use-cases/new" element={<UseCaseForm />} />
+          <Route path="use-cases/:id/edit" element={<UseCaseForm />} />
         </Route>
       </Route>
 
