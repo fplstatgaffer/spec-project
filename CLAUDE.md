@@ -101,7 +101,8 @@ VITE_SUPABASE_ANON_KEY=
 - Put database queries in `src/lib/api.js`, not in components. Functions throw on error, and the page shows the message.
 - Never send `status`, `manager_comment` or `user_id` from employee forms. The database sets and guards them.
 - Writes that RLS can silently skip (update, delete) use `.select()` and treat 0 rows as an error.
-- Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`.
+- Routes: `/` My use cases, `/use-cases/new`, `/use-cases/:id/edit`, `/login`, `/signup`, and for managers only (`<ProtectedRoute managerOnly />`) `/review`.
+- Manager review saves only `status` and `manager_comment` (`reviewUseCase` in `api.js`). Review filters live in the URL query (`?status=&department=`).
 - Use plain functional React components and hooks. Don't add state libraries unless asked.
 - Style with Tailwind utility classes only. Keep the UI simple and clean.
 - Show loading and error states for every Supabase call.
