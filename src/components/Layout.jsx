@@ -30,6 +30,11 @@ export default function Layout() {
               <NavLink to="/" end className={navClass}>
                 My use cases
               </NavLink>
+              {isManager && (
+                <NavLink to="/review" className={navClass}>
+                  Review
+                </NavLink>
+              )}
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">
