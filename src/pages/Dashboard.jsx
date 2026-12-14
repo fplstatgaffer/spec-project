@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { DashboardCard, HeroStat } from '../components/dashboard.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { ErrorMessage, secondaryButtonClass } from '../components/ui.jsx'
 import { fetchAllUseCases, fetchDepartments } from '../lib/api.js'
+import { totalHoursInUse } from '../lib/dashboard.js'
+import { formatNumber } from '../lib/format.js'
 
 // Manager only. Loads all use cases and departments once; every card is a
 // pure metric from src/lib/dashboard.js (see the new-dashboard-card skill).
@@ -18,6 +21,9 @@ export default function Dashboard() {
       cancelled = true
     }
   }, [reloadKey])
+
+  const { items } = load
+  const total = useMemo(() => totalHoursInUse(items), [items])
 
   function refresh() {
     setLoad((prev) => ({ ...prev, status: 'loading' }))
@@ -42,6 +48,21 @@ export default function Dashboard() {
 
       {load.status === 'ready' && (
         <div className="grid gap-6 lg:grid-cols-2">
+          <DashboardCard
+            title="Total hours saved per week"
+            subtitle="Sum of hours saved per week, counting only use cases with status In use."
+            className="lg:col-span-2"
+          >
+            <HeroStat
+              value={formatNumber(total.hours)}
+              unit="h/week"
+              note={
+                total.useCases === 0
+                  ? 'No use cases are In use yet.'
+                  : `From ${total.useCases.toLocaleString('en-US')} use case${total.useCases === 1 ? '' : 's'} in use.`
+              }
+            />
+          </DashboardCard>
           {/* Cards are added here with the new-dashboard-card skill. */}
         </div>
       )}

@@ -12,3 +12,17 @@ export function hoursOf(row) {
 export function byValueDesc(a, b) {
   return b.value - a.value || a.label.localeCompare(b.label)
 }
+
+// Total hours saved per week: the sum of hours_saved_per_week over use cases
+// with status 'In use' (every department, every author). `useCases` is how
+// many In use rows the total comes from. No rows → { hours: 0, useCases: 0 }.
+export function totalHoursInUse(rows) {
+  let hours = 0
+  let useCases = 0
+  for (const row of rows ?? []) {
+    if (row.status !== 'In use') continue
+    hours += hoursOf(row)
+    useCases += 1
+  }
+  return { hours, useCases }
+}
