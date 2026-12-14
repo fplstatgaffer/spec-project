@@ -34,7 +34,8 @@ src/
   constants.js                         AI_TOOLS, STATUSES
 supabase/
   migrations/                          SQL for schema, triggers, RLS policies (numbered, in order)
-  seed.sql                             departments and sample use cases
+  seed.sql                             sample use cases (departments are seeded in migration 0004)
+  tests/rls_checks.sql                 security checks; paste into the SQL editor, every row must pass
 .env.example                           variable names only, no values
 ```
 
@@ -64,7 +65,7 @@ Security lives in the database, not the frontend. Hiding a button is not securit
 - Employees cannot change `status` or `manager_comment`, even on their own rows. RLS works per row, so enforce this with a `BEFORE INSERT OR UPDATE` trigger. On insert it forces `status = 'Idea'` and `manager_comment = null` for non-managers. On update it rejects changes to those columns by non-managers.
 - Managers: SELECT all use cases, and UPDATE (status and comment) on any row.
 - Profiles are created by an `on auth.users insert` trigger (`security definer`) that always sets `role = 'employee'` and takes `full_name` and `department_id` from the sign-up metadata. Users cannot change their own `role`: enforce this with a trigger or column guard.
-- Departments: any authenticated user can SELECT.
+- Departments: anyone can SELECT, including visitors who aren't logged in (`anon`), so the sign-up form can show the dropdown. Nobody can write from the app.
 - Manager checks use a `security definer` helper function (for example `public.is_manager()`), so policies on `profiles` don't recurse.
 - The frontend uses only the anon (publishable) key. The `service_role` key never appears in code, the repo, `.env.example` or Netlify.
 
